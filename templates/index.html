@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDA Pro — Exploratory Data Analysis</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-logo">
+    <div class="logo-icon">📊</div>
+    <div>
+      <div class="logo-name">EDA<span>Pro</span></div>
+      <div class="logo-tag">Exploratory Data Analysis Suite</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <span class="pill">v3.0</span>
+    <button class="btn-sm" id="newBtn" style="display:none" onclick="resetApp()">↩ New Dataset</button>
+  </div>
+</header>
+
+<!-- UPLOAD SCREEN -->
+<section class="upload-screen" id="uploadScreen">
+  <div class="upload-card" id="dropZone">
+    <div class="upload-icon">🗂</div>
+    <h2 class="upload-title">Drop your dataset here</h2>
+    <p class="upload-sub">CSV, JSON, TSV or Excel — EDA Pro automatically cleans, profiles, visualises,<br>generates insights, and exports a full multi-page PDF report.</p>
+    <button class="btn-upload" onclick="document.getElementById('fileInput').click()">Choose File</button>
+    <div class="fmt-row">
+      <span class="fmt">CSV</span><span class="fmt">JSON</span>
+      <span class="fmt">TSV</span><span class="fmt">XLSX</span>
+    </div>
+    <input type="file" id="fileInput" accept=".csv,.json,.tsv,.xlsx,.xls">
+  </div>
+
+  <div class="demo-section">
+    <p class="demo-label">— or try a demo dataset —</p>
+    <div class="demo-row">
+      <button class="demo-btn" onclick="loadDemo('sales')">📈 Sales</button>
+      <button class="demo-btn" onclick="loadDemo('hr')">👥 HR / Employees</button>
+      <button class="demo-btn" onclick="loadDemo('ecom')">🛒 E-Commerce</button>
+    </div>
+  </div>
+</section>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <p id="loadingMsg">Analysing dataset…</p>
+</div>
+
+<!-- DASHBOARD -->
+<main class="dash" id="dash" style="display:none">
+  <div class="stats-bar" id="statsBar"></div>
+
+  <nav class="nav-tabs" id="navTabs">
+    <button class="tab active" data-tab="cleaning">🧹 Cleaning</button>
+    <button class="tab" data-tab="profiles">📋 Profiles</button>
+    <button class="tab" data-tab="viz1">📊 1-Column</button>
+    <button class="tab" data-tab="viz2">🔗 2-Column</button>
+    <button class="tab" data-tab="multi">🌐 Multi-Column</button>
+    <button class="tab" data-tab="report">📝 Report</button>
+  </nav>
+
+  <div class="dash-content">
+    <!-- CLEANING TAB -->
+    <div class="panel active" id="tab-cleaning">
+      <div class="panel-head">
+        <div class="dot" style="background:var(--teal)"></div>
+        <div>
+          <h2>Auto Cleaning Report</h2>
+          <p id="cleanSub">Automated quality control applied</p>
+        </div>
+      </div>
+      <div class="stat-cards" id="cleanStats"></div>
+      <div class="card table-card">
+        <h3 class="card-title">🔍 Cleaning Actions</h3>
+        <div class="tbl-wrap">
+          <table id="cleanTable">
+            <thead><tr><th>Type</th><th>Target</th><th>Count</th><th>Action Taken</th><th>Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="card-title">📐 Imputation Strategies</h3>
+        <div class="strategy-grid">
+          <div class="strat-item g"><div class="strat-label">Numeric / Ordinal</div><div class="strat-val">Median fill</div><div class="strat-sub">Robust to outliers & skew</div></div>
+          <div class="strat-item g"><div class="strat-label">Categorical</div><div class="strat-val">Mode fill</div><div class="strat-sub">Most frequent value used</div></div>
+          <div class="strat-item r"><div class="strat-label">&gt;70% missing</div><div class="strat-val">Column dropped</div><div class="strat-sub">Too sparse to salvage</div></div>
+          <div class="strat-item w"><div class="strat-label">Outliers (IQR 1.5×)</div><div class="strat-val">Flagged only</div><div class="strat-sub">Preserved in dataset</div></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="downloadCSV()">⬇ Download Cleaned CSV</button>
+        <button class="btn pdf" onclick="downloadPDF()">📄 Export Full PDF Report</button>
+      </div>
+    </div>
+
+    <!-- PROFILES TAB -->
+    <div class="panel" id="tab-profiles">
+      <div class="panel-head">
+        <div class="dot" style="background:var(--acc)"></div>
+        <div><h2>Column Profiles</h2><p id="profileSub">Type, completeness, and distribution stats</p></div>
+      </div>
+      <div class="card table-card">
+        <div class="tbl-wrap">
+          <table id="profileTable">
+            <thead><tr><th>Column</th><th>Type</th><th>Rows</th><th>Missing</th><th>Unique</th><th>Min</th><th>Max</th><th>Mean</th><th>Std</th><th>Outliers</th><th>Top Value</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="numericCards"></div>
+    </div>
+
+    <!-- VIZ 1-COL -->
+    <div class="panel" id="tab-viz1">
+      <div class="panel-head">
+        <div class="dot" style="background:var(--amb)"></div>
+        <div><h2>Single-Column Analysis</h2><p>Distribution and frequency charts with insights</p></div>
+      </div>
+      <div class="charts-loading" id="viz1Loading">Loading charts…</div>
+      <div class="charts-container" id="viz1Container"></div>
+    </div>
+
+    <!-- VIZ 2-COL -->
+    <div class="panel" id="tab-viz2">
+      <div class="panel-head">
+        <div class="dot" style="background:var(--teal)"></div>
+        <div><h2>Two-Column Relationships</h2><p>Scatter, group comparisons, cross-analyses</p></div>
+      </div>
+      <div class="charts-loading" id="viz2Loading">Loading charts…</div>
+      <div class="charts-container" id="viz2Container"></div>
+    </div>
+
+    <!-- VIZ MULTI -->
+    <div class="panel" id="tab-multi">
+      <div class="panel-head">
+        <div class="dot" style="background:var(--rose)"></div>
+        <div><h2>Multi-Column Analysis</h2><p>Correlation heatmap, bubble chart, multi-series trends</p></div>
+      </div>
+      <div class="charts-loading" id="multiLoading">Loading charts…</div>
+      <div class="charts-container" id="multiContainer"></div>
+    </div>
+
+    <!-- REPORT TAB -->
+    <div class="panel" id="tab-report">
+      <div class="panel-head">
+        <div class="dot" style="background:var(--grn)"></div>
+        <div><h2>Full EDA Report</h2><p>Complete insights, findings, and recommendations</p></div>
+      </div>
+      <div id="reportContent"></div>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn pdf" onclick="downloadPDF()">📄 Export Full PDF Report</button>
+        <button class="btn primary" onclick="downloadCSV()">⬇ Download Cleaned CSV</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

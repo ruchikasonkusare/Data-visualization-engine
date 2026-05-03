@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+.env
+uploads/
+*.pdf
+*.log
+.DS_Store
+instance/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
